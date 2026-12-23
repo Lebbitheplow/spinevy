@@ -1,0 +1,41 @@
+/* A reading room after dark: walnut, brass, cloth bindings and one good lamp. By day the curtains are open. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#e8dccb, #1a110e);
+  --surface: light-dark(#f5ebdc, #261a16);
+  --raised: light-dark(#fdf6ea, #32231d);
+  --ink: light-dark(#2c1a13, #f7ead9);
+  --muted: light-dark(#69503f, #c2a893);
+  --line: light-dark(#cdb99f, #46332a);
+  --glow: light-dark(#fff8e6, #7a4720);
+  --brass: light-dark(#7e4a0c, #efb965);
+  --brass-hi: light-dark(#a8691f, #f8d08a);
+  --brass-lo: light-dark(#75430a, #cf9040);
+  --on-brass: light-dark(#fff7e8, #2a1605);
+  --ribbon: light-dark(#a22f27, #f08a70);
+  --on-ribbon: light-dark(#fff3ec, #350f08);
+  --have: light-dark(#33603f, #9acb9f);
+  --on-have: light-dark(#f4fbf0, #10240f);
+  --danger: light-dark(#a3211d, #ff9d8c);
+  --chosen: light-dark(#ecdcc0, #3b2a20);
+  --wood-hi: light-dark(#c99a68, #8d5f3d);
+  --wood: light-dark(#a87345, #63402a);
+  --wood-lo: light-dark(#7c4f2b, #38221a);
+  --niche: light-dark(#d5c0a3, #130c0a);
+  --paper: #f4e7cd; --paper-ink: #2e1b10;
+  --shade: light-dark(rgb(74 42 18 / .28), rgb(0 0 0 / .55));
+
+  --display: 'Young Serif', Georgia, serif;
+  --text: 'Sofia Sans Variable', 'Segoe UI', sans-serif;
+  --narrow: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', sans-serif;
+
+  --out: cubic-bezier(.2, .8, .2, 1);
+  --spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  /* Everything that moves by itself listens to this, so all of it can hold still at once. */
+  --alive: running;
+  --bar: 0px;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+:root[data-idle] { --alive: paused; }
+@media (max-width: 44rem) { :root { --bar: calc(3.9rem + env(safe-area-inset-bottom)); } }

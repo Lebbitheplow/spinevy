@@ -1,0 +1,15 @@
+[Unit]
+Description=Back up the Spinevy database
+
+[Service]
+Type=oneshot
+User=spinevy
+WorkingDirectory=/opt/spinevy/current
+EnvironmentFile=/etc/spinevy.env
+ExecStart=/opt/node/bin/node scripts/backup.ts
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/spinevy
+ProtectHome=yes
+PrivateTmp=yes

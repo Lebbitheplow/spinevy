@@ -1,0 +1,25 @@
+[Unit]
+Description=Spinevy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=spinevy
+WorkingDirectory=/opt/spinevy/current
+EnvironmentFile=/etc/spinevy.env
+ExecStart=/opt/node/bin/node src/server/main.ts
+Restart=always
+RestartSec=3
+UMask=0077
+StateDirectory=spinevy
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+MemoryMax=768M
+
+[Install]
+WantedBy=multi-user.target

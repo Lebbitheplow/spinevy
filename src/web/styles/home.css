@@ -1,0 +1,47 @@
+.scan { display: grid; gap: 2.2rem; }
+.scan > * { min-width: 0; }
+.scan-stage { position: relative; padding: clamp(1.2rem, 5vh, 3rem) 0 0; display: grid; gap: 1.4rem; justify-items: center; text-align: center; }
+.scan-stage > * { width: 100%; max-width: 34rem; }
+.scan-stage h1 { font-size: clamp(2.3rem, 8.5vw, 4.1rem); max-width: 42rem; }
+.camera { display: grid; gap: .9rem; position: relative; }
+.camera video { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; background: #0c0706; display: block; box-shadow: 0 0 0 6px var(--wood), 0 0 0 8px var(--wood-lo), 0 18px 40px var(--shade); animation: unfold .5s var(--out); }
+.camera-idle { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; }
+.camera-idle .button { min-height: 56px; font-size: 1.1rem; flex: 1 1 12rem; }
+.sight { position: absolute; left: 12%; right: 12%; top: 0; aspect-ratio: 76 / 75; pointer-events: none; display: grid; place-items: center; }
+.sight::before { content: ''; grid-area: 1 / 1; width: 100%; height: 38%; border: 3px solid #f8d08a; border-radius: 12px; }
+.sight::after { content: ''; grid-area: 1 / 1; width: 92%; height: 2px; border-radius: 2px; background: #ffb35c; box-shadow: 0 0 14px 2px #ff9a3c; animation: sweep 1.9s ease-in-out infinite alternate; }
+.camera-stop { justify-self: center; }
+.camera-message { font-weight: 600; }
+.finder { display: grid; gap: .4rem; text-align: left; }
+.finder-row { display: flex; gap: .5rem; }
+.finder-row input { flex: 1; min-width: 0; }
+.recent { display: grid; gap: .6rem; }
+
+/* Dust in the lamplight */
+.motes { position: absolute; inset: 0; max-width: none; pointer-events: none; z-index: -1; }
+.motes i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: light-dark(#c98f3f, #ffd894); opacity: 0; animation: drift 14s linear infinite; animation-play-state: var(--alive); }
+.motes i:nth-child(1) { left: 12%; top: 82%; } .motes i:nth-child(2) { left: 24%; top: 60%; animation-delay: -3s; animation-duration: 17s; }
+.motes i:nth-child(3) { left: 36%; top: 90%; animation-delay: -8s; } .motes i:nth-child(4) { left: 47%; top: 70%; animation-delay: -5s; animation-duration: 19s; }
+.motes i:nth-child(5) { left: 58%; top: 95%; animation-delay: -11s; } .motes i:nth-child(6) { left: 69%; top: 64%; animation-delay: -1.5s; animation-duration: 16s; }
+.motes i:nth-child(7) { left: 78%; top: 88%; animation-delay: -6.5s; } .motes i:nth-child(8) { left: 88%; top: 72%; animation-delay: -9.5s; animation-duration: 18s; }
+.motes i:nth-child(9) { left: 6%; top: 58%; animation-delay: -12s; }
+
+/* The top of the bookcase, where the cat sleeps */
+.ledge { position: relative; height: 18px; margin: 3.2rem -.5rem 0; border-radius: 3px; background: var(--board); box-shadow: 0 10px 18px -6px var(--shade); }
+.cat { position: absolute; right: clamp(.5rem, 6%, 5rem); bottom: 6px; width: 132px; aspect-ratio: 170 / 104; --fur: light-dark(#c9783a, #c47a41); --dark: light-dark(#8f4b1d, #7f4420); margin-bottom: -24px; }
+.cat svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cat-body > path:first-child, .cat-head > path:first-child, .cat-paw { fill: var(--fur); }
+.cat-paw { filter: none; stroke: var(--dark); stroke-width: 1.4; stroke-opacity: .5; }
+.cat-tail { fill: none; stroke: var(--fur); stroke-width: 10; stroke-linecap: round; transform-origin: 78.8% 59.6%; animation: tail 5s ease-in-out infinite; animation-play-state: var(--alive); }
+.cat-stripes { fill: none; stroke: var(--dark); stroke-width: 4; stroke-linecap: round; opacity: .75; }
+.cat-ear { fill: #f0b596; }
+.cat-shut, .cat-whiskers, .cat-nose { fill: none; stroke: #3b1d0d; stroke-width: 1.8; stroke-linecap: round; }
+.cat-whiskers { stroke-width: 1; opacity: .55; }
+.cat-nose { fill: #d9715a; stroke-width: 1.2; }
+.cat-open { fill: #2a1408; opacity: 0; }
+.cat-body { transform-origin: 47% 78.8%; animation: purr 3.8s ease-in-out infinite; animation-play-state: var(--alive); }
+.cat-head { transform-origin: 21.2% 76.9%; animation: nod 3.8s ease-in-out infinite; animation-play-state: var(--alive); }
+.cat:hover .cat-open, .cat:active .cat-open { opacity: 1; }
+.cat:hover .cat-shut, .cat:active .cat-shut, .cat:hover .cat-z, .cat:active .cat-z { opacity: 0; animation: none; }
+.cat-z { position: absolute; left: 35%; top: 8%; font: 400 12px/1 var(--display); color: var(--muted); opacity: 0; animation: snore 3.8s ease-out infinite; animation-play-state: var(--alive); }
+.cat-z2 { font-size: 11px; animation-delay: .9s; }

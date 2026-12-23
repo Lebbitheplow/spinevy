@@ -1,0 +1,53 @@
+/* Only transform and opacity move, so the graphics chip does the work and the page is never laid out again mid-animation. */
+@keyframes breathe { from { opacity: .72; } to { opacity: 1; } }
+@keyframes hang { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+@keyframes sway { from { transform: rotateY(-5deg); } to { transform: rotateY(5deg); } }
+@keyframes drift { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: .55; } 80% { opacity: .35; } 100% { transform: translate(34px, -190px); opacity: 0; } }
+@keyframes purr { 50% { transform: scaleY(1.035); } }
+@keyframes nod { 50% { transform: translateY(-1px); } }
+@keyframes tail { 0%, 55%, 100% { transform: none; } 65% { transform: rotate(-9deg); } 75% { transform: rotate(5deg); } 85% { transform: rotate(-4deg); } }
+@keyframes snore { 0% { transform: translate(0, 8px) scale(.6); opacity: 0; } 35% { opacity: .85; } 100% { transform: translate(9px, -12px) scale(1.1); opacity: 0; } }
+@keyframes sweep { from { transform: translateY(-3.5rem); } to { transform: translateY(3.5rem); } }
+@keyframes leaf { 0% { transform: rotateY(0); } 70%, 100% { transform: rotateY(-180deg); } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes pop { from { transform: translateY(24px) scale(.92); opacity: 0; } }
+@keyframes unfold { from { transform: translateY(-8px); opacity: 0; } }
+@keyframes rise { from { transform: translateY(16px); opacity: 0; } }
+@keyframes nudge { 25% { transform: translateX(-5px); } 60% { transform: translateX(4px); } }
+@keyframes shelve { from { transform: translateY(-34px) rotate(-5deg); opacity: 0; } }
+@keyframes sprout { from { transform: translateY(60%); opacity: 0; } }
+@keyframes stretch { from { transform: scaleX(0); } }
+@keyframes swing { 0% { transform: rotate(-13deg); } 30% { transform: rotate(8deg); } 55% { transform: rotate(-4deg); } 78% { transform: rotate(1.5deg); } 100% { transform: none; } }
+@keyframes stamp { 0% { transform: scale(1.35) rotate(-5deg); } 55% { transform: scale(.94); } 100% { transform: none; } }
+@keyframes ribbon { from { transform: translateZ(calc(var(--d) / 2 + 1px)) scaleY(0); } }
+
+/* Only the first screenful is put on the shelf one by one. Further down, books are simply there. */
+.bookcase li:nth-child(-n+18) .book3d { animation: shelve .6s calc(var(--i) * 38ms) var(--spring) backwards; }
+.bookcase li:nth-child(-n+18) .ribbon { animation: ribbon .5s calc(var(--i, 0) * 38ms + .3s) var(--out) backwards; }
+.scan-stage > :not(.motes), .recent > .section-head { animation: rise .6s var(--out) backwards; }
+.scan-stage > :nth-child(3) { animation-delay: 70ms; } .scan-stage > :nth-child(4) { animation-delay: 140ms; }
+.stats > div, .author-list li, .people li, .chips li { animation: rise .5s var(--out) backwards; }
+.stats > :nth-child(2) { animation-delay: 60ms; } .stats > :nth-child(3) { animation-delay: 120ms; } .stats > :nth-child(4) { animation-delay: 180ms; }
+.picks li { animation: rise .55s calc(var(--i) * 35ms) var(--out) backwards; }
+.slot { animation: sprout .5s calc(var(--i) * 12ms) var(--spring) backwards; }
+.box, .whisker { animation: stretch .7s calc(var(--i) * 70ms + .1s) var(--out) backwards; transform-origin: 0 50%; }
+.tick { animation: appear .3s calc(var(--i) * 70ms + .55s) backwards; }
+.price-tag { transform-origin: 0 50%; animation: swing 1.3s .1s ease-in-out backwards; }
+.verdict { animation: rise .5s var(--out); }
+.mark[aria-pressed='true'] { animation: stamp .4s var(--out); }
+.copies li { animation: rise .4s var(--out); }
+
+/* Between pages */
+::view-transition-old(root) { animation: .13s ease-out both fade-away; }
+::view-transition-new(root) { animation: .32s .05s var(--out) both arrive; }
+@keyframes fade-away { to { opacity: 0; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
+::view-transition-group(hero-book) { animation-duration: .55s; animation-timing-function: cubic-bezier(.3, .9, .3, 1); z-index: 2; }
+::view-transition-group(nav-mark) { animation-duration: .4s; animation-timing-function: var(--out); }
+.theming, .theming *, .theming *::after { view-transition-name: none !important; }
+.theming { view-transition-name: root !important; }
+.theming::view-transition-old(root), .theming::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

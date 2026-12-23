@@ -1,0 +1,46 @@
+{
+  "name": "spinevy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A cozy, self-hosted book scanner: what is it worth, do I have it, and what should I read next.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.ts",
+    "start": "node --env-file-if-exists=config/.env src/server/main.ts",
+    "lan": "HOST=0.0.0.0 node --env-file-if-exists=config/.env src/server/main.ts",
+    "demo": "DEMO=1 DB_PATH=data/demo.db PORT=4180 node src/server/main.ts",
+    "reset-admin": "node --env-file-if-exists=/etc/spinevy.env --env-file-if-exists=config/.env scripts/reset-admin.ts",
+    "cert": "node scripts/make-cert.ts",
+    "build": "vite build --config config/vite.config.ts",
+    "test": "vitest run --config config/vitest.config.ts",
+    "lint": "tsc --noEmit -p tsconfig.json",
+    "deploy": "scripts/deploy.sh"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "hono": "^5.0.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource-variable/sofia-sans": "^5.3.1",
+    "@fontsource-variable/sofia-sans-extra-condensed": "^5.3.1",
+    "@fontsource/young-serif": "^5.3.1",
+    "@tanstack/react-query": "^5.108.9",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "barcode-detector": "^3.2.6",
+    "playwright-core": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "wouter": "^3.13.0"
+  }
+}
