@@ -1,6 +1,7 @@
 import { useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { CONDITION_LABELS, CONDITIONS, type Book, type BookPrices, type Condition } from '../../shared/types.ts';
+import { mostListed } from '../../shared/prices.ts';
 import { api, useStatus } from '../api.ts';
 import { ago, dayName, money, parseMoney } from '../format.ts';
 import { Count } from './Count.tsx';
@@ -15,6 +16,7 @@ interface Props {
 
 export function Prices({ book, query, connected, condition, onCondition }: Props) {
   const client = useQueryClient();
+  const status = useStatus();
   const [checking, setChecking] = useState(false);
   const path = `/books/${book.isbn13}/prices`;
   const reload = async (work: () => Promise<unknown>): Promise<boolean> => {
@@ -35,7 +37,8 @@ export function Prices({ book, query, connected, condition, onCondition }: Props
   const { reports, manual, history, errors } = query.data;
   const asks = reports.flatMap((r) => r.points.filter((p) => p.kind === 'ask'));
   const buyback = reports.flatMap((r) => r.points.filter((p) => p.kind === 'buyback').map((p) => ({ ...p, label: r.label, at: r.fetchedAt })));
-  const chosen = asks.find((p) => p.condition === condition);
+  const shops = [...new Set(status.data?.sources.filter((s) => s.connected && s.id !== 'googlebooks').map((s) => s.label))].join(' or ') || 'the shops checked';
+  const chosen = mostListed(asks, condition);
   const low = asks.length ? asks.reduce((a, b) => (b.low < a.low ? b : a)) : null;
   const high = asks.length ? asks.reduce((a, b) => (b.high > a.high ? b : a)) : null;
   const trend = history.filter((h) => h.condition === condition);
@@ -60,7 +63,13 @@ export function Prices({ book, query, connected, condition, onCondition }: Props
         </div>
       )}
       {reports.map((r) => <PriceLadder key={r.source} report={r} selected={condition} onSelect={onCondition} />)}
-      {connected && !asks.length && !errors.length && <p className="empty">Nobody is selling this edition right now. Try the links below for past sales.</p>}
+      {connected && !asks.length && !errors.length && (
+        <p className="empty">
+          {reports.some((r) => r.excluded > 0)
+            ? 'The copies for sale right now do not state their condition or full cost, so there is no fair price to show.'
+            : `No copies for sale at ${shops} right now.`} Try the links below for past sales.
+        </p>
+      )}
       {trend.length > 1 && trend[0]!.median !== trend.at(-1)!.median && (
         <p className="note">Typical price for {CONDITION_LABELS[condition]}: {money(trend[0]!.median)} on {dayName(trend[0]!.day)}, {money(trend.at(-1)!.median)} on {dayName(trend.at(-1)!.day)}.</p>
       )}
@@ -83,7 +92,7 @@ function Connect() {
   return (
     <div className="connect">
       <h3>No price source is connected yet</h3>
-      <p>Add a key to <code>config/.env</code> and restart. Until then, use the links below and note the prices you see.</p>
+      <p>Add a key to the settings file on the server and restart Spinevy. Until then, use the links below and note the prices you see.</p>
       <ul>{missing.map((s) => <li key={s.id}><strong>{s.label}</strong> {s.gives}</li>)}</ul>
     </div>
   );

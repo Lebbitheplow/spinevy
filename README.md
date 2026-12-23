@@ -96,7 +96,7 @@ Book details and covers come from [Open Library](https://openlibrary.org) and ne
 |---|---|
 | `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` | Current asking prices in every condition |
 | `EBAY_SHIP_TO_ZIP` | Shipping costs to where you are |
-| `BOOKSRUN_API_KEY` | What a dealer would pay you |
+| `BOOKSRUN_API_KEY` | What copies sell for on BooksRun, and what it would pay you |
 | `GOOGLE_BOOKS_API_KEY` | Books Open Library does not know |
 
 Without price keys you can still note prices you have seen yourself. Answers are saved and refreshed in the background, so Spinevy stays quick and easy on these services.

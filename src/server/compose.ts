@@ -16,7 +16,7 @@ import { CoverService } from './covers/service.ts';
 import { openDatabase } from './db/database.ts';
 import { DEMO_USER, SamplePrices } from './demo/demo.ts';
 import type { Fetcher } from './http.ts';
-import { BooksRunSource } from './pricing/booksrun.ts';
+import { BooksRunShop, BooksRunSource } from './pricing/booksrun.ts';
 import { EbaySource } from './pricing/ebay.ts';
 import type { PriceSource } from './pricing/ports.ts';
 import { PriceRepository } from './pricing/repository.ts';
@@ -36,11 +36,11 @@ export function compose(
   if (config.demo) prices.push(new SamplePrices());
   else {
     if (config.ebay) prices.push(new EbaySource(config.ebay, fetcher));
-    if (config.booksrunKey) prices.push(new BooksRunSource(config.booksrunKey, fetcher));
+    if (config.booksrunKey) prices.push(new BooksRunShop(config.booksrunKey, fetcher), new BooksRunSource(config.booksrunKey, fetcher));
   }
   const sources: SourceStatus[] = [
     { id: 'ebay', label: 'eBay', connected: !!config.ebay, gives: 'Lowest, typical and highest asking price in each condition' },
-    { id: 'booksrun', label: 'BooksRun', connected: !!config.booksrunKey, gives: 'What a dealer would pay you in cash' },
+    { id: 'booksrun', label: 'BooksRun', connected: !!config.booksrunKey, gives: 'What copies sell for there, and what it would pay you in cash' },
     { id: 'googlebooks', label: 'Google Books', connected: !!config.googleBooksKey, gives: 'Details for books Open Library is missing' },
   ];
 

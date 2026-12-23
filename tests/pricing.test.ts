@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CatalogRepository } from '../src/server/catalog/repository.ts';
 import { openDatabase } from '../src/server/db/database.ts';
 import { UpstreamError } from '../src/server/http.ts';
-import { BooksRunSource } from '../src/server/pricing/booksrun.ts';
+import { BooksRunShop, BooksRunSource } from '../src/server/pricing/booksrun.ts';
 import { EbaySource } from '../src/server/pricing/ebay.ts';
 import type { PriceSource } from '../src/server/pricing/ports.ts';
 import { PriceRepository } from '../src/server/pricing/repository.ts';
@@ -90,15 +90,46 @@ describe('BooksRunSource', () => {
   });
 });
 
+describe('BooksRunShop', () => {
+  const source = (result: unknown) => new BooksRunShop('k', (async () => json({ result })) as unknown as typeof fetch);
+  const cart = (id: string) => `https://booksrun.com/user/buy/cart/add/${id}?afk=12345`;
+  const used = (price: number, condition: string) => ({ price, condition, cart_url: cart(condition) });
+  const found = (booksrun: unknown, marketplace: unknown) => source({ status: 'success', message: '', offers: { booksrun, marketplace, international_shipping: [] } }).quote(BOOK);
+
+  it('adds shipping, grades each seller and leaves the affiliate ID out of links', async () => {
+    const quote = await found(
+      { used: 'none', new: { price: 47.38, shipping_price: 0, cart_url: cart('n') }, rent: { 35: { price: 1, shipping_price: 0 } }, ebook: { perpetual: { price: 2 } } },
+      [{ seller: 'A', shipping: 3.99, used: used(7.89, 'Good'), new: 'none' }, { seller: 'B', shipping: 0, used: used(9.5, 'VeryGood'), new: { price: 40, cart_url: cart('m') } }],
+    );
+    expect(quote.points.map((p) => [p.condition, p.kind, p.low, p.high, p.count])).toEqual([
+      ['new', 'ask', 4000, 4738, 2], ['very_good', 'ask', 950, 950, 1], ['good', 'ask', 1188, 1188, 1]]);
+    expect(quote.points[2]!.url).toBe('https://booksrun.com/user/buy/cart/add/Good');
+    expect(quote).toMatchObject({ total: 4, excluded: 0 });
+  });
+  it('leaves out copies with no condition or shipping cost, and links to anywhere else', async () => {
+    const quote = await found({ used: { price: 8.52, shipping_price: 1.99, cart_url: cart('u') }, new: 'none' },
+      [{ seller: 'A', shipping: null, used: used(1, 'Good'), new: 'none' }, { seller: 'B', shipping: 1, used: { ...used(2, 'Acceptable'), cart_url: 'https://elsewhere.example/' }, new: 'none' }]);
+    expect(quote.points).toMatchObject([{ condition: 'acceptable', low: 300, url: null }]);
+    expect(quote).toMatchObject({ total: 3, excluded: 2 });
+  });
+  it('copes with nothing for sale', async () => {
+    expect(await found({ used: 'none', new: 'none' }, 'none')).toEqual({ points: [], total: 0, excluded: 0 });
+    expect(await source({ status: 'success', message: '', offers: [] }).quote(BOOK)).toEqual({ points: [], total: 0, excluded: 0 });
+  });
+  it('reports a bad key', async () => {
+    await expect(source({ status: 'error', message: 'Wrong API access key', offers: [] }).quote(BOOK)).rejects.toThrow(/API key/);
+  });
+});
+
 describe('PricingService', () => {
   let repo: PriceRepository;
+  let handle: ReturnType<typeof openDatabase>;
   let clock: Date;
-  const db = () => openDatabase(':memory:');
   const points = summarize([{ condition: 'good', cents: 700, url: null }], 'ask');
   const fake = (quote: PriceSource['quote'], id = 'a'): PriceSource => ({ id, label: id, quote });
 
   beforeEach(() => {
-    const handle = db();
+    handle = openDatabase(':memory:');
     new CatalogRepository(handle).saveBook(BOOK, 'test', '2026-01-01T00:00:00Z');
     repo = new PriceRepository(handle);
     clock = new Date('2026-01-01T00:00:00Z');
@@ -117,6 +148,16 @@ describe('PricingService', () => {
     clock = new Date('2026-01-02T01:02:00Z');
     await service.pricesFor('u1', BOOK, true);
     expect(quote).toHaveBeenCalledTimes(3);
+  });
+
+  it('takes the typical price and its history from the shop with the most listings, and the lowest from any', async () => {
+    const at = (...cents: number[]) => async () => ({ points: summarize(cents.map((c) => ({ condition: 'good' as const, cents: c, url: null })), 'ask'), total: cents.length, excluded: 0 });
+    const small = fake(at(300), 'a');
+    await new PricingService(repo, [small], () => clock).pricesFor('u1', BOOK);
+    clock = new Date('2026-01-03T00:00:00Z');
+    const { history } = await new PricingService(repo, [small, fake(at(800, 900, 1000), 'b')], () => clock).pricesFor('u1', BOOK);
+    expect(history).toEqual([{ day: '2026-01-03', condition: 'good', median: 900 }]);
+    expect({ ...handle.prepare('SELECT low, median FROM current_values').get() }).toEqual({ low: 300, median: 900 });
   });
 
   it('shares one request between simultaneous lookups', async () => {

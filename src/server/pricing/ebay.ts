@@ -84,7 +84,7 @@ export class EbaySource implements PriceSource {
       body: new URLSearchParams({ grant_type: 'client_credentials', scope: 'https://api.ebay.com/oauth/api_scope' }),
     });
     const token = tokenSchema.safeParse(body);
-    if (!token.success) throw new UpstreamError('eBay did not accept the API keys. Check config/.env.');
+    if (!token.success) throw new UpstreamError('eBay did not accept the API keys. Check them in the settings file.');
     this.#token = { value: token.data.access_token, expires: Date.now() + (token.data.expires_in - 60) * 1000 };
     return this.#token.value;
   }

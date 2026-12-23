@@ -1,6 +1,7 @@
 import type {
   Condition, ManualPrice, PriceHistoryPoint, PriceKind, PricePoint, PriceReport,
 } from '../../shared/types.ts';
+import { mostListed } from '../../shared/prices.ts';
 import { transaction, type Db } from '../db/database.ts';
 import type { Quote } from './ports.ts';
 import { summarize } from './stats.ts';
@@ -62,22 +63,31 @@ export class PriceRepository {
     return rows.map((r) => ({ ...r }));
   }
 
-  /** One figure per day and condition: the last check of that day. */
+  /**
+   * One figure per day and condition: the last check of that day. Each condition follows a single source, the one with the
+   * most listings, because a switch between two shops would look like a change in price.
+   */
   history(isbn13: string): PriceHistoryPoint[] {
-    const rows = this.#db.prepare(`SELECT day, condition, median FROM (
-        SELECT date(s.fetched_at) AS day, p.condition, p.median,
-          ROW_NUMBER() OVER (PARTITION BY date(s.fetched_at), p.condition ORDER BY s.fetched_at DESC, s.id DESC) AS n
+    const rows = this.#db.prepare(`SELECT day, condition, median, source, count FROM (
+        SELECT date(s.fetched_at) AS day, p.condition, p.median, s.source, p.count,
+          ROW_NUMBER() OVER (PARTITION BY date(s.fetched_at), p.condition, s.source ORDER BY s.fetched_at DESC, s.id DESC) AS n
         FROM price_snapshots s JOIN price_points p ON p.snapshot_id = s.id
-        WHERE s.isbn13 = ? AND p.kind = 'ask') WHERE n = 1 ORDER BY day`).all(isbn13) as unknown as PriceHistoryPoint[];
-    return rows.map((r) => ({ ...r }));
+        WHERE s.isbn13 = ? AND p.kind = 'ask') WHERE n = 1 ORDER BY day`).all(isbn13) as unknown as (PriceHistoryPoint & { source: string; count: number })[];
+    const newest = [...new Map(rows.map((r) => [`${r.source} ${r.condition}`, r])).values()];
+    return rows.filter((r) => mostListed(newest, r.condition)!.source === r.source)
+      .map(({ day, condition, median }) => ({ day, condition, median }));
   }
 
+  /** The lowest price anywhere, and the typical price where the most copies are listed. */
   #refreshCurrent(isbn13: string): void {
     const sources = this.#db.prepare('SELECT DISTINCT source FROM price_snapshots WHERE isbn13 = ?').all(isbn13) as { source: string }[];
     const asks = sources.flatMap((s) => this.latest(isbn13, s.source)!.points.filter((p) => p.kind === 'ask'));
     this.#db.prepare('DELETE FROM current_values WHERE isbn13 = ?').run(isbn13);
-    const insert = this.#db.prepare('INSERT OR IGNORE INTO current_values VALUES (?,?,?,?)');
-    for (const p of asks) insert.run(isbn13, p.condition, p.low, p.median);
+    const insert = this.#db.prepare('INSERT INTO current_values VALUES (?,?,?,?)');
+    for (const condition of new Set(asks.map((p) => p.condition))) {
+      const low = Math.min(...asks.filter((p) => p.condition === condition).map((p) => p.low));
+      insert.run(isbn13, condition, low, mostListed(asks, condition)!.median);
+    }
   }
 
   #refreshNoted(userId: string, isbn13: string): void {

@@ -9,7 +9,8 @@ export function PriceLadder({ report, selected, onSelect }: Props) {
   const points = CONDITIONS.flatMap((c) => report.points.find((p) => p.condition === c && p.kind === 'ask') ?? []);
   if (!points.length) return null;
   const highest = Math.max(...points.map((p) => p.high));
-  const cap = Math.min(highest, Math.max(...points.map((p) => p.p75)) * 1.8);
+  // With only a few listings one wild price drags the upper quarter up too, so the typical price limits it.
+  const cap = Math.min(highest, Math.max(...points.map((p) => Math.min(p.p75, p.median * 2))) * 1.8);
   const at = (cents: number) => `${(Math.min(cents, cap) / cap) * 100}%`;
   return (
     <div className="ladder">
@@ -46,6 +47,7 @@ export function PriceLadder({ report, selected, onSelect }: Props) {
         Asking prices on {report.label} including shipping, checked {ago(report.fetchedAt)}. The thick bar holds the middle half of
         listings and the mark on it is the typical price.
         {report.excluded > 0 && ` Left out ${plural(report.excluded, 'listing')}: lots, signed copies, or no condition or shipping cost given.`}
+        {report.source === 'booksrun-shop' && ' A lowest price opens BooksRun with that copy in your cart.'}
       </p>
     </div>
   );
