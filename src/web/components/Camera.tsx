@@ -1,30 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { parseCode } from '../../shared/isbn.ts';
-
-type Detector = { detect(source: ImageBitmapSource): Promise<{ rawValue: string }[]> };
-let detectorPromise: Promise<Detector> | null = null;
-
-/** The decoder is about 1 MB, so it loads only when someone scans. */
-function loadDetector(): Promise<Detector> {
-  detectorPromise ??= Promise.all([
-    import('barcode-detector/ponyfill'), import('zxing-wasm/reader/zxing_reader.wasm?url'),
-  ]).then(([{ BarcodeDetector, prepareZXingModule }, wasm]) => {
-    prepareZXingModule({
-      overrides: { locateFile: (path: string, prefix: string) => (path.endsWith('.wasm') ? wasm.default : prefix + path) },
-    });
-    return new BarcodeDetector({ formats: ['ean_13', 'upc_a'] });
-  });
-  detectorPromise.catch(() => { detectorPromise = null; });
-  return detectorPromise;
-}
-
-/** Prefers an ISBN when several barcodes are in view, as on most back covers. */
-async function readCode(source: ImageBitmapSource): Promise<string | null> {
-  const codes = (await (await loadDetector()).detect(source)).map((c) => c.rawValue);
-  return codes.find((c) => parseCode(c).ok) ?? codes[0] ?? null;
-}
+import { adjust, openSharpLens } from '../lens.ts';
+import { readCode } from '../readCode.ts';
 
 const REMEMBER = 'camera-on';
+/** The lens and zoom that last read a barcode on this phone. */
+const SETUP = 'camera-setup';
+type Setup = { lens?: string; magnify?: boolean };
+/** How long to look before magnifying, and how many failures in a row mean the reader itself is broken. */
+const STUCK_AFTER = 5000;
+const BROKEN_AFTER = 5;
+
+function lastSetup(): Setup {
+  try { return JSON.parse(localStorage.getItem(SETUP) ?? '{}') ?? {}; } catch { return {}; }
+}
+function keepSetup(setup: Setup): void {
+  try { localStorage.setItem(SETUP, JSON.stringify(setup)); } catch { /* blocked: it is worked out again next time */ }
+}
+
 export const liveCameraAvailable = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
 
 function cameraError(error: unknown): string {
@@ -40,6 +33,9 @@ export function Camera({ onCode }: { onCode: (code: string) => void }) {
   handler.current = onCode;
   const [on, setOn] = useState(() => liveCameraAvailable() && sessionStorage.getItem(REMEMBER) === '1');
   const [message, setMessage] = useState<string | null>(null);
+  const [setup, setSetup] = useState(lastSetup);
+  const [lenses, setLenses] = useState<string[]>([]);
+  const current = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     if (!on) return;
@@ -47,22 +43,40 @@ export function Camera({ onCode }: { onCode: (code: string) => void }) {
     let stream: MediaStream | null = null;
     const run = async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
-        });
+        const opened = await openSharpLens(navigator.mediaDevices, setup.lens, () => stopped);
+        stream = opened.stream;
         if (stopped) { stream.getTracks().forEach((t) => t.stop()); return; }
+        const track = stream.getVideoTracks()[0]!;
+        current.current = track.getSettings().deviceId;
+        setLenses(opened.lenses);
         const el = video.current!;
         el.srcObject = stream;
         await el.play();
-        await loadDetector();
+        let magnified = await adjust(track, opened.can, !!setup.magnify);
+        let helped = magnified;
         let lastRefused = '';
+        let failures = 0;
+        const began = performance.now();
         while (!stopped) {
-          const code = el.readyState >= 2 ? await readCode(el).catch(() => null) : null;
+          let code: string | null = null;
+          if (el.readyState >= 2) {
+            try { code = await readCode(el); failures = 0; }
+            catch { if (++failures === BROKEN_AFTER && !stopped) setMessage('The barcode reader could not start. Check your connection, try Chrome, or type the ISBN below.'); }
+          }
           if (stopped) return;
           if (code) {
             // A store barcode beside the ISBN should not end the scan; explain it once and keep looking.
-            if (parseCode(code).ok) { navigator.vibrate?.(60); handler.current(code); return; }
+            if (parseCode(code).ok) {
+              keepSetup({ lens: opened.id, magnify: magnified });
+              navigator.vibrate?.(60); handler.current(code); return;
+            }
             if (code !== lastRefused) { lastRefused = code; setMessage('That is a store barcode. Look for one starting 978, often inside the front cover.'); }
+          } else if (!helped && !failures && !lastRefused && performance.now() - began > STUCK_AFTER) {
+            // Usually the book is closer than the lens can focus. Magnifying lets it be held further away.
+            helped = true;
+            magnified = await adjust(track, opened.can, true);
+            if (stopped) return;
+            setMessage('Move the book back slowly until the lines look sharp.');
           }
           await new Promise((r) => setTimeout(r, 90));
         }
@@ -75,10 +89,14 @@ export function Camera({ onCode }: { onCode: (code: string) => void }) {
     };
     void run();
     return () => { stopped = true; stream?.getTracks().forEach((t) => t.stop()); };
-  }, [on]);
+  }, [on, setup]);
 
   const start = () => { setMessage(null); sessionStorage.setItem(REMEMBER, '1'); setOn(true); };
   const stop = () => { sessionStorage.removeItem(REMEMBER); setMessage(null); setOn(false); };
+  const nextLens = () => {
+    setMessage(null);
+    setSetup({ lens: lenses[(lenses.indexOf(current.current ?? '') + 1) % lenses.length] });
+  };
   const readPhoto = async (file: File | undefined) => {
     if (!file) return;
     setMessage('Reading the photo…');
@@ -93,7 +111,10 @@ export function Camera({ onCode }: { onCode: (code: string) => void }) {
         <>
           <video ref={video} muted playsInline aria-label="Camera view" />
           <div className="sight" aria-hidden="true" />
-          <button className="button quiet camera-stop" onClick={stop}>Stop camera</button>
+          <div className="camera-actions">
+            {lenses.length > 1 && <button className="button quiet" onClick={nextLens}>Try another lens</button>}
+            <button className="button quiet" onClick={stop}>Stop camera</button>
+          </div>
         </>
       ) : (
         <div className="camera-idle">

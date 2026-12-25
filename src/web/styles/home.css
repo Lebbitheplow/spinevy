@@ -7,10 +7,11 @@
 .camera video { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; background: #0c0706; display: block; box-shadow: 0 0 0 6px var(--wood), 0 0 0 8px var(--wood-lo), 0 18px 40px var(--shade); animation: unfold .5s var(--out); }
 .camera-idle { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; }
 .camera-idle .button { min-height: 56px; font-size: 1.1rem; flex: 1 1 12rem; }
-.sight { position: absolute; left: 12%; right: 12%; top: 0; aspect-ratio: 76 / 75; pointer-events: none; display: grid; place-items: center; }
+/* Kept narrow on purpose: filling a wider frame means holding the book closer than many phones can focus. */
+.sight { position: absolute; left: 22%; right: 22%; top: 0; aspect-ratio: 56 / 75; pointer-events: none; display: grid; place-items: center; }
 .sight::before { content: ''; grid-area: 1 / 1; width: 100%; height: 38%; border: 3px solid #f8d08a; border-radius: 12px; }
 .sight::after { content: ''; grid-area: 1 / 1; width: 92%; height: 2px; border-radius: 2px; background: #ffb35c; box-shadow: 0 0 14px 2px #ff9a3c; animation: sweep 1.9s ease-in-out infinite alternate; }
-.camera-stop { justify-self: center; }
+.camera-actions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; }
 .camera-message { font-weight: 600; }
 .finder { display: grid; gap: .4rem; text-align: left; }
 .finder-row { display: flex; gap: .5rem; }
